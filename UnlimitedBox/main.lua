@@ -182,8 +182,24 @@ local function hide_route(r)
   for i = 1, #r.Clips do quiet(r.Clips[i]) end
 end
 
+-- The route is planned from the source's socket to the module's input. With the source 200 m away that is a long
+-- search with obstacle avoidance every time the game redraws routes (whenever anything is built), and the game
+-- lagged badly. So the source's socket (only the socket) is moved onto the module's input: the route is 0 cm long.
+-- The socket is hidden and has no collision, so it does not catch the player's cables.
+local function move_socket(set)
+  local src, m = set.out, set.module
+  local port = (#src.OutletPorts > 0) and src.OutletPorts[1] or src.CablePort
+  if not valid(port) or not valid(m.InputPort) then return end
+  local want, at = m.InputPort:K2_GetComponentLocation(), port:K2_GetComponentLocation()
+  if math.abs(want.X - at.X) + math.abs(want.Y - at.Y) + math.abs(want.Z - at.Z) > 1 then
+    port:K2_SetWorldLocation({ X = want.X, Y = want.Y, Z = want.Z }, false, {}, true)
+    quiet(port)
+  end
+end
+
 local function link_module(set)
   local m = set.module
+  move_socket(set)
   if not same(m.InputSource, set.out) then
     m.InputSource = set.out
     m.InputOutlet = 0
