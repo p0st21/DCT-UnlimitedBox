@@ -253,6 +253,15 @@ DCT.every(2000, function()
   if not ok then DCT.warn("sync: %s", tostring(e)) end
 end)
 
+-- The game redraws the hidden input pipes when a save loads and whenever anything is built; with the 2 s sync they
+-- showed for about a second. A few visibility checks per module, so this runs often.
+DCT.every(100, function()
+  if not DCT.game_state() then return end
+  for _, set in pairs(sets) do
+    if valid(set.module) then pcall(hide_route, set.module.InputRoute) end
+  end
+end)
+
 -- Placing the box ---------------------------------------------------------------------------------
 
 local last_build = nil
