@@ -148,6 +148,12 @@ local function link_module(set)
   if not same(m.InputSource, set.out) then
     m.InputSource = set.out
     m.InputOutlet = 0
+    set.route_hidden = false
+  end
+  -- The game draws the input as a pipe from the hidden source up to the module: hide it.
+  if not set.route_hidden and valid(m.InputRoute) then
+    m.InputRoute:SetHiddenInGame(true, true)
+    set.route_hidden = true
   end
 end
 
