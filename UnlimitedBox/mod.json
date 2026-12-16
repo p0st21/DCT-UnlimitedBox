@@ -1,0 +1,14 @@
+{
+  "id": "UnlimitedBox",
+  "name": "Unlimited Box",
+  "version": "0.0.1",
+  "author": "p0st21",
+  "description": "A utility box that supplies unlimited power, network, soft water and clean water. Place it with a key combination (Ctrl+U by default) for testing and building mods.",
+  "min_modkit": "0.6.1",
+  "multiplayer": "host_only",
+  "settings": [
+    { "key": "key", "type": "key", "default": "U", "label": { "en": "Spawn key" } },
+    { "key": "ctrl", "type": "bool", "default": true, "label": { "en": "Hold Ctrl with the spawn key" } },
+    { "key": "shift", "type": "bool", "default": false, "label": { "en": "Hold Shift with the spawn key" } }
+  ]
+}
