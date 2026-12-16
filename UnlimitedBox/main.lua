@@ -1,8 +1,247 @@
--- Unlimited Box: a box that supplies unlimited power, network, soft water and clean water.
--- Work in progress: the spawn and supply code comes after probing the game's utility classes.
+-- Unlimited Box: unlimited power, network, cooling air and water (tap, filtered, soft, pure).
+--
+-- How it works (see CLAUDE.md, "Utilities"):
+-- - The box is seven buildables of this mod (buildables/unlimited.json): copies of the 12-way power distributor,
+--   network switch, air distributor and water manifold. They are saved like anything the player builds, and so are
+--   the cables from them.
+-- - Each placed module gets its own hidden source chain, made by the mod under the floor: a generator, network hub,
+--   CRAC unit or water main with unlimited capacity and no cost, and for better water the game's own pre-filter,
+--   softener and reverse osmosis stages, with their own hidden power and drain. The module's input is linked to the
+--   end of that chain. The game does not save these hidden objects, so they are made again after every load.
+
+local Layout = require("layout")
 
 local cfg = DCT.config({ key = "U", ctrl = true, shift = false })
 if type(cfg.key) ~= "string" or cfg.key == "" then cfg.key = "U" end
+
+local BIG = 1000000     -- kW and L/min: far beyond anything a save can use
+local HIDDEN_Z = -800   -- hidden sources stand 8 m under the module, below the floor
+local GRID_MODE = 1     -- EBaquPlacementMode::Grid: distributors refuse free placement
+
+-- Module id -> what feeds it. Numbers are EDCTWaterQuality: 1 Tap, 2 Filtered, 3 Soft, 4 Pure.
+local FEED = {
+  UnlimitedPower = "power", UnlimitedNetwork = "network", UnlimitedAir = "air",
+  UnlimitedWaterTap = 1, UnlimitedWaterFiltered = 2, UnlimitedWaterSoft = 3, UnlimitedWaterPure = 4,
+}
+
+local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end
+local function same(a, b) return valid(a) and valid(b) and a:GetAddress() == b:GetAddress() end
+
+local function toast(text, warning)
+  local pc = DCT.player()
+  if valid(pc) then pcall(function() pc:ClientShowToast(warning and 2 or 1, FName("None"), FText(text), 0, 0) end) end
+end
+
+-- Hidden sources ------------------------------------------------------------------------------------
+
+local sets = {}   -- [module address] = { module, out, actors = {}, stages = {} }
+
+local function spawn(class, x, y, z)
+  local c = StaticFindObject("/Script/AITycoon." .. class)
+  if not valid(c) then error("class " .. class .. " not found") end
+  local a = DCT.world():SpawnActor(c, { X = x, Y = y, Z = z }, { Pitch = 0, Yaw = 0, Roll = 0 })
+  if not valid(a) then error("could not create " .. class) end
+  return a
+end
+
+local function make_free(a)
+  a.CapacityKW = BIG
+  a.CostPerKWSecond = 0
+  a.IdleCostPerSecond = 0
+  a.bCanBreak = false
+end
+
+-- A power or drain line into a water stage, written as the game stores a cable: kind, source, the source's
+-- outlet and a route. Fields one by one: not every field takes from the table, and the game drops a record with
+-- no route.
+local function link_input(stage, kind, source)
+  local sl, al = source:K2_GetActorLocation(), stage:K2_GetActorLocation()
+  local list = stage.Inputs.States
+  local index = #list + 1
+  for i = 1, #list do if list[i].Kind == kind then index = i end end
+  list[index] = { Kind = kind, Source = source }
+  local s = list[index]
+  s.Kind, s.Source, s.Outlet = kind, source, 0
+  s.Points[1] = { X = sl.X, Y = sl.Y, Z = sl.Z }
+  s.Points[2] = { X = al.X, Y = al.Y, Z = al.Z }
+  stage.Inputs:OnRep_States()
+end
+
+local function destroy(set)
+  for _, a in ipairs(set.actors) do
+    if valid(a) then pcall(function() a:K2_DestroyActor() end) end
+  end
+end
+
+local function build_set(module, feed)
+  local p = module:K2_GetActorLocation()
+  local x, y, z = p.X, p.Y, HIDDEN_Z
+  local set = { module = module, actors = {}, stages = {} }
+  local function add(class, dx, dy)
+    local a = spawn(class, x + dx, y + dy, z)
+    set.actors[#set.actors + 1] = a
+    return a
+  end
+  local ok, err = pcall(function()
+    if feed == "power" then
+      set.out = add("DCTPowerGenerator", 0, 0); make_free(set.out)
+    elseif feed == "network" then
+      set.out = add("DCTNetworkHub", 0, 0)
+    elseif feed == "air" then
+      set.out = add("DCTCracUnit", 0, 0); make_free(set.out)
+    else
+      local main = add("DCTWaterMain", 0, 0)
+      local b = main.Budget
+      b.BudgetLPerMin = BIG
+      main.Budget = b
+      set.out = main
+      local sewer
+      if feed >= 2 then
+        local f = add("DCTWaterFilter", 150, 0)
+        f.InputSource = main
+        set.stages[#set.stages + 1] = f
+        set.out = f
+      end
+      if feed >= 3 then
+        sewer = add("DCTSewer", 0, 150)
+        sewer.MaxConnections = 8
+        -- A diesel generator takes one cable, so each stage gets its own.
+        local s = add("DCTWaterTreatment", 300, 0)
+        local g = add("DCTPowerGenerator", 300, 150); make_free(g)
+        s.InputSource = set.out
+        link_input(s, 0, g)
+        link_input(s, 4, sewer)
+        set.stages[#set.stages + 1] = s
+        set.out = s
+      end
+      if feed >= 4 then
+        local r = add("DCTReverseOsmosis", 450, 0)
+        local g = add("DCTPowerGenerator", 450, 150); make_free(g)
+        r.InputSource = set.out
+        link_input(r, 0, g)
+        link_input(r, 4, sewer)
+        set.stages[#set.stages + 1] = r
+        set.out = r
+      end
+    end
+  end)
+  if not ok then
+    destroy(set)
+    error(err, 0)
+  end
+  return set
+end
+
+-- Keeps the stages running: full salt and filters, never broken.
+local function service(set)
+  for _, s in ipairs(set.stages) do
+    if valid(s) then
+      s.bCanBreak = false
+      local c = s.Consumable
+      if valid(c) and c.Amount < c.Capacity then c.Amount = c.Capacity end
+    end
+  end
+end
+
+local function link_module(set)
+  local m = set.module
+  if not same(m.InputSource, set.out) then
+    m.InputSource = set.out
+    m.InputOutlet = 0
+  end
+end
+
+local function sync()
+  -- Modules that were removed: take their hidden sources away too.
+  for key, set in pairs(sets) do
+    if not valid(set.module) then
+      destroy(set)
+      sets[key] = nil
+    end
+  end
+  for id, feed in pairs(FEED) do
+    for _, m in ipairs(DCT.placed(id)) do
+      if valid(m) then
+        local key = m:GetAddress()
+        local set = sets[key]
+        if set and not valid(set.out) then destroy(set); set = nil end
+        if not set then
+          local ok, r = pcall(build_set, m, feed)
+          if ok then
+            set = r
+            sets[key] = set
+          else
+            DCT.warn("%s: hidden source not made: %s", id, tostring(r))
+          end
+        end
+        if set then
+          link_module(set)
+          service(set)
+        end
+      end
+    end
+  end
+end
+
+-- After a load all objects are new: the old hidden sources are gone with the old world.
+DCT.on("map_loaded", function() sets = {} end)
+
+DCT.every(2000, function()
+  if not DCT.game_state() or not DCT.has_authority() then return end
+  local ok, e = pcall(sync)
+  if not ok then DCT.warn("sync: %s", tostring(e)) end
+end)
+
+-- Placing the box ---------------------------------------------------------------------------------
+
+local last_build = nil
+DCT.hook("/Script/BaquBuild.BaquBuilderComponent:ClientBuildResult", function(_, ok, _, reason)
+  local r = ""
+  pcall(function() r = reason:get():ToString() end)
+  last_build = { ok = ok:get(), reason = r }
+end)
+
+local function grid_corner()
+  for _, a in ipairs(DCT.find_all("BaquBuildGrid")) do
+    if valid(a) and valid(a.Area) then
+      local p, e = a.Area:K2_GetComponentLocation(), a.Area:GetScaledBoxExtent()
+      return { x = p.X - e.X, y = p.Y - e.Y }
+    end
+  end
+  return { x = 0, y = 0 }
+end
+
+local function place_box()
+  local pc = DCT.player()
+  local pawn = valid(pc) and pc.Pawn
+  if not valid(pawn) then return end
+  local loc = pawn:K2_GetActorLocation()
+  local plan = Layout.plan({ x = loc.X, y = loc.Y }, pc:GetControlRotation().Yaw, grid_corner())
+  local builder = pc:GetBuilder()
+  local placed, why = 0, nil
+  for _, slot in ipairs(plan) do
+    local def = DCT.buildable(slot.id)
+    if not def then
+      why = slot.id .. " is not loaded"
+    else
+      last_build = nil
+      builder:ServerRequestPlace(def, { Rotation = Layout.quat(slot.yaw),
+        Translation = { X = slot.x, Y = slot.y, Z = 0 }, Scale3D = { X = 1, Y = 1, Z = 1 } }, GRID_MODE, nil, nil, 0)
+      if last_build and last_build.ok then
+        placed = placed + 1
+      else
+        why = last_build and last_build.reason ~= "" and last_build.reason or why or "no answer"
+      end
+    end
+  end
+  DCT.log("placed %d of %d modules%s", placed, #plan, why and (" (" .. why .. ")") or "")
+  if placed == #plan then
+    toast("Unlimited Box placed")
+  else
+    toast(string.format("Unlimited Box: %d of %d modules placed (%s). Find a clear spot about 5 x 4 m.",
+      placed, #plan, why or "?"), true)
+  end
+end
 
 local function modifiers()
   local m = {}
@@ -14,16 +253,50 @@ end
 DCT.key(cfg.key, modifiers(), function()
   if not DCT.game_state() then return end
   if not DCT.has_authority() then
-    DCT.warn("only the host can place an Unlimited Box")
+    toast("Only the host can place an Unlimited Box", true)
     return
   end
-  DCT.log("spawn key pressed (not built yet)")
+  local ok, e = pcall(place_box)
+  if not ok then DCT.warn("place: %s", tostring(e)) end
 end)
 
--- Read-only probe: which supply classes exist in the loaded save.
-DCT.test("can see the player and game state", function(check)
-  check.ok(DCT.game_state() ~= nil, "game state")
-  check.ok(DCT.player() ~= nil, "player controller")
+-- Tests (read only) -------------------------------------------------------------------------------
+
+DCT.test("layout: seven modules on whole grid cells, 1 m apart", function(check)
+  local corner = { x = -2000, y = -2950 }
+  for _, yaw in ipairs({ 0, 37, 90, 181, 270, -95 }) do
+    local plan = Layout.plan({ x = -1234.5, y = 987.6 }, yaw, corner)
+    check.equal(#plan, 7, "modules")
+    for i, a in ipairs(plan) do
+      check.ok(Layout.on_grid(a.x, corner.x) and Layout.on_grid(a.y, corner.y), string.format("yaw %d slot %d off grid", yaw, i))
+      for j = i + 1, #plan do
+        local b = plan[j]
+        check.ok(math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) >= 99.9, string.format("yaw %d slots %d,%d too close", yaw, i, j))
+      end
+    end
+  end
+end)
+
+DCT.test("buildables: all seven modules are loaded", function(check)
+  for id in pairs(FEED) do check.ok(DCT.buildable(id) ~= nil, id) end
+end)
+
+DCT.test("game: every placed module is fed", function(check)
+  local n = 0
+  for id in pairs(FEED) do
+    for _, m in ipairs(DCT.placed(id)) do
+      n = n + 1
+      local set = sets[m:GetAddress()]
+      check.ok(set ~= nil, id .. " has no hidden source")
+      if set then
+        check.ok(same(m.InputSource, set.out) and m.bInputLive, id .. " input not live")
+        for _, s in ipairs(set.stages) do
+          check.ok(s.bWorking, string.format("%s: %s not working (problem %d)", id, s:GetClass():GetFName():ToString(), s.Problem))
+        end
+      end
+    end
+  end
+  check.note(n .. " modules placed")
 end)
 
 DCT.log("loaded UnlimitedBox")

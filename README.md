@@ -1,9 +1,26 @@
 # Unlimited Box
 
-A mod for **DataCenter Tycoon**: a utility box that supplies unlimited power, network, soft water and clean water,
-placed with a key combination. Made for testing builds and other mods without setting up the real supply chain.
+A mod for **DataCenter Tycoon**: unlimited power, network, cooling air and water in all four qualities (tap,
+filtered, soft and pure), for free. Made for testing builds and other mods without setting up the real supply chain.
 
-> Work in progress. Nothing below is tested in the game yet.
+> Work in progress. Not released yet.
+
+## What you get
+
+Seven modules, each a 12-way distributor with 13 outputs that never runs dry:
+
+| Module | Looks like | Gives |
+|---|---|---|
+| Unlimited Power | Power distributor 12 | Power, no cost |
+| Unlimited Network | Network switch 12 | Network |
+| Unlimited Cooling Air | Air distributor 12 | Cooling air, no cost |
+| Unlimited Tap Water | Water Manifold 12 | Tap water |
+| Unlimited Filtered Water | Water Manifold 12 | Filtered water |
+| Unlimited Soft Water | Water Manifold 12 | Soft water |
+| Unlimited Pure Water | Water Manifold 12 | Pure water |
+
+They cost nothing and give nothing back when removed. Plug your equipment into them like into any distributor;
+their own input needs no cable.
 
 ## Requirements
 
@@ -17,7 +34,8 @@ placed with a key combination. Made for testing builds and other mods without se
 
 ## Usage
 
-Press **Ctrl+U** (default) in a loaded save to place an Unlimited Box.
+- Press **Ctrl+U** in a loaded save to place all seven modules in a block in front of you (two rows, about 5 x 4 m).
+- Or build single modules from the build menu: they are next to the distributors they are based on.
 
 ## Settings
 
@@ -26,6 +44,19 @@ Press **Ctrl+U** (default) in a loaded save to place an Unlimited Box.
 | Spawn key | `U` |
 | Hold Ctrl | on |
 | Hold Shift | off |
+
+## How it works
+
+Each module is fed by hidden sources under the floor that the mod makes when the save loads: a generator, network
+hub, CRAC unit or water main without limits, and the game's own pre-filter, softener and reverse osmosis stages for
+better water. The game does not save these hidden sources, so the mod makes them again after every load. The modules
+themselves and your cables to them are saved as usual.
+
+## Known limits
+
+- **Removing the mod:** modules disappear from a save that is loaded without the mod, and so do their cables once the
+  game saves. Back up your saves.
+- The hidden sources may show up in the game's lists of devices.
 
 ## Co-op
 

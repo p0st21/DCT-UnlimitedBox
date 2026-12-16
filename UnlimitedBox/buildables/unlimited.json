@@ -1,0 +1,18 @@
+{
+  "buildables": [
+    { "id": "UnlimitedPower", "base": "PowerDistributor12", "name": "Unlimited Power",
+      "description": "Unlimited power, free. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
+    { "id": "UnlimitedNetwork", "base": "NetworkSwitch12", "name": "Unlimited Network",
+      "description": "Unlimited network. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
+    { "id": "UnlimitedAir", "base": "CoolantManifold12", "name": "Unlimited Cooling Air",
+      "description": "Unlimited cooling air, free. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
+    { "id": "UnlimitedWaterTap", "base": "WaterManifold12", "name": "Unlimited Tap Water",
+      "description": "Unlimited tap water. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
+    { "id": "UnlimitedWaterFiltered", "base": "WaterManifold12", "name": "Unlimited Filtered Water",
+      "description": "Unlimited filtered water. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
+    { "id": "UnlimitedWaterSoft", "base": "WaterManifold12", "name": "Unlimited Soft Water",
+      "description": "Unlimited soft water. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
+    { "id": "UnlimitedWaterPure", "base": "WaterManifold12", "name": "Unlimited Pure Water",
+      "description": "Unlimited pure water. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 }
+  ]
+}

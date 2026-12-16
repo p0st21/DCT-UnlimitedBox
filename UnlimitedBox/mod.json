@@ -3,7 +3,7 @@
   "name": "Unlimited Box",
   "version": "0.0.1",
   "author": "p0st21",
-  "description": "A utility box that supplies unlimited power, network, soft water and clean water. Place it with a key combination (Ctrl+U by default) for testing and building mods.",
+  "description": "Unlimited power, network, cooling air and water (tap, filtered, soft and pure) for free. Ctrl+U places a block of seven 13-way modules in front of you; each one can also be built alone from the build menu. Made for testing builds and mods.",
   "min_modkit": "0.6.1",
   "multiplayer": "host_only",
   "settings": [

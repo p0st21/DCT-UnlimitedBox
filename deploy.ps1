@@ -15,5 +15,9 @@ $src = Join-Path $PSScriptRoot 'UnlimitedBox'
 $dst = Join-Path $GamePath 'DCTMods\UnlimitedBox'
 New-Item -ItemType Directory -Force $dst | Out-Null
 # config.json in the game folder holds the player's settings: never overwrite it.
-Get-ChildItem -File $src | Where-Object Name -ne 'config.json' | Copy-Item -Destination $dst -Force
+Get-ChildItem -File -Recurse $src | Where-Object { $_.FullName -ne (Join-Path $src 'config.json') } | ForEach-Object {
+  $target = Join-Path $dst $_.FullName.Substring($src.Length + 1)
+  New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+  Copy-Item $_.FullName $target -Force
+}
 Write-Host "UnlimitedBox copied to $dst. Restart the game to load it."
