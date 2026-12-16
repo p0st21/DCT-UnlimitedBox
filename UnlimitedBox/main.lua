@@ -153,34 +153,42 @@ local function service(set)
   end
 end
 
+-- The game draws a module's input as a pipe all the way from the hidden source, with clips and plug ends, and the
+-- player could grab it ("Take the Power cable here"). Its parts are made a moment after the link and again whenever
+-- the game redraws it, so this looks every time: anything visible is hidden and loses its collision.
+local function shown(c)
+  local ok, v = pcall(function() return c:IsValid() and c:IsVisible() end)
+  return ok and v
+end
+
+local function quiet(c)
+  if valid(c) then
+    pcall(function() c:SetHiddenInGame(true, true) end)
+    pcall(function() c:SetCollisionEnabled(0) end)
+  end
+end
+
+local function hide_route(r)
+  if not valid(r) then return end
+  if r.bShowClips then r.bShowClips = false end
+  local parts = { r.Tube }
+  for i = 1, #r.Plugs do parts[#parts + 1] = r.Plugs[i] end
+  local any = false
+  for _, c in ipairs(parts) do if shown(c) then any = true end end
+  if not any and #r.Clips > 0 then any = shown(r.Clips[1]) end
+  if not any then return end
+  quiet(r)
+  for _, c in ipairs(parts) do quiet(c) end
+  for i = 1, #r.Clips do quiet(r.Clips[i]) end
+end
+
 local function link_module(set)
   local m = set.module
   if not same(m.InputSource, set.out) then
     m.InputSource = set.out
     m.InputOutlet = 0
-    set.route_hidden = false
   end
-  -- The game draws the input as a pipe all the way from the hidden source, with clips along it, and the player
-  -- could grab it ("Take the Power cable here"). Hide it and take its collision away; again whenever the game
-  -- rebuilds it (seen as a new number of clips).
-  local r = m.InputRoute
-  if valid(r) then
-    local clips = #r.Clips
-    if not set.route_hidden or set.route_clips ~= clips then
-      local function quiet(c)
-        if valid(c) then
-          pcall(function() c:SetHiddenInGame(true, true) end)
-          pcall(function() c:SetCollisionEnabled(0) end)
-        end
-      end
-      r.bShowClips = false
-      quiet(r)
-      quiet(r.Tube)
-      for i = 1, #r.Plugs do quiet(r.Plugs[i]) end
-      for i = 1, clips do quiet(r.Clips[i]) end
-      set.route_hidden, set.route_clips = true, clips
-    end
-  end
+  hide_route(m.InputRoute)
 end
 
 local function sync()
