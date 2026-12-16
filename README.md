@@ -34,10 +34,13 @@ their own input needs no cable.
 
 ## Usage
 
-- Press **Ctrl+U** in a loaded save to build the box 2 m in front of you: a tower of all seven modules, 20 cm apart,
-  about 1.4 m high and 60 x 165 cm on the floor. From the bottom: power, network, cooling air, tap, filtered, soft
-  and pure water.
-- Or build single modules from the build menu: they are next to the distributors they are based on.
+- Press **Ctrl+U** in a loaded save to build the box 2 m in front of you: a cabinet of all seven modules, one above
+  the other, about 1.4 m high and 40 x 150 cm on the floor, with 13 sockets per layer on its sides and back. A coloured
+  band shows each layer: yellow power, green network, blue cooling air, then pale blue tap, teal filtered, bright blue
+  soft and white pure water.
+- **Move** the cabinet with the game's move tool on any layer: the other layers follow.
+- **Remove** any layer and the whole cabinet goes.
+- Single modules can also be built from the build menu: they are next to the distributors they are based on.
 
 ## Settings
 

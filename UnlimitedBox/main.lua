@@ -290,25 +290,27 @@ local function placed_at(x, y)
   end
 end
 
--- Lifts a module to z and writes the height into the build manager's record, which is what the game saves.
--- A module saved that way stays up after a load (tested). True if the record was found.
-local function lift(m, z)
-  local p = m:K2_GetActorLocation()
-  m:K2_SetActorLocation({ X = p.X, Y = p.Y, Z = z }, false, {}, true)
+-- Puts a module at x, y, z turned to yaw, and writes that into the build manager's record, which is what the game
+-- saves. A module saved that way stays there after a load, also in the air (tested). True if the record was found.
+local function put(m, x, y, z, yaw)
+  m:K2_SetActorLocationAndRotation({ X = x, Y = y, Z = z }, { Pitch = 0, Yaw = yaw, Roll = 0 }, false, {}, true)
   local addr = m:GetAddress()
   for _, mgr in ipairs(DCT.find_all("BaquBuildManager")) do
     local list = mgr.Placed
     for i = 1, #list do
       local v = list[i]
       if valid(v.Actor) and v.Actor:GetAddress() == addr then
-        local t = v.Transform
-        v.Transform = { Rotation = { X = t.Rotation.X, Y = t.Rotation.Y, Z = t.Rotation.Z, W = t.Rotation.W },
-          Translation = { X = t.Translation.X, Y = t.Translation.Y, Z = z }, Scale3D = { X = 1, Y = 1, Z = 1 } }
+        v.Transform = { Rotation = Layout.quat(yaw), Translation = { X = x, Y = y, Z = z }, Scale3D = { X = 1, Y = 1, Z = 1 } }
         return true
       end
     end
   end
   return false
+end
+
+local function lift(m, z)
+  local p = m:K2_GetActorLocation()
+  return put(m, p.X, p.Y, z, m:K2_GetActorRotation().Yaw)
 end
 
 -- Builds the tower from the top down: each module is placed on the floor and lifted to its layer, so the floor is
@@ -347,6 +349,93 @@ local function place_box()
       placed, #plan, why or "?"), true)
   end
 end
+
+-- Moving and removing the box as one ---------------------------------------------------------------
+
+-- All modules of this mod in the world.
+local function modules()
+  local list = {}
+  for id in pairs(FEED) do
+    for _, m in ipairs(DCT.placed(id)) do if valid(m) then list[#list + 1] = m end end
+  end
+  return list
+end
+
+local function is_module(a)
+  if not valid(a) then return false end
+  local addr = a:GetAddress()
+  for _, m in ipairs(modules()) do if m:GetAddress() == addr then return true end end
+  return false
+end
+
+-- The other modules of a's cabinet: those standing on the same spot, with their heights.
+local function cabinet_of(a)
+  local p, addr, out = a:K2_GetActorLocation(), a:GetAddress(), {}
+  for _, m in ipairs(modules()) do
+    local q = m:K2_GetActorLocation()
+    if m:GetAddress() ~= addr and math.abs(q.X - p.X) < 1 and math.abs(q.Y - p.Y) < 1 then
+      out[#out + 1] = { actor = m, z = q.Z }
+    end
+  end
+  return out
+end
+
+-- The player moves one layer with the game's move tool; the game puts it on the floor at the new place. The others
+-- follow, each at its own height above the new floor and turned the same way (tested: cables stay plugged in).
+local moving = nil
+DCT.hook("/Script/BaquBuild.BaquBuilderComponent:ServerRequestMove", function(_, actor)
+  moving = nil
+  local ok, e = pcall(function()
+    local a = actor:get()
+    if not is_module(a) then return end
+    local p = a:K2_GetActorLocation()
+    local mates = cabinet_of(a)
+    local floor = p.Z
+    for _, mt in ipairs(mates) do floor = math.min(floor, mt.z) end
+    moving = { actor = a, x = p.X, y = p.Y, z = p.Z, floor = floor, mates = mates }
+  end)
+  if not ok then DCT.warn("move: %s", tostring(e)) end
+end, function()
+  local M = moving
+  moving = nil
+  if not M or not valid(M.actor) then return end
+  local ok, e = pcall(function()
+    local n = M.actor:K2_GetActorLocation()
+    if math.abs(n.X - M.x) < 1 and math.abs(n.Y - M.y) < 1 and math.abs(n.Z - M.z) < 1 then return end -- refused
+    local yaw = M.actor:K2_GetActorRotation().Yaw
+    if M.z - M.floor > 0.5 then put(M.actor, n.X, n.Y, n.Z + (M.z - M.floor), yaw) end
+    for _, mt in ipairs(M.mates) do
+      if valid(mt.actor) then put(mt.actor, n.X, n.Y, n.Z + (mt.z - M.floor), yaw) end
+    end
+    DCT.log("cabinet moved with %d more modules", #M.mates)
+  end)
+  if not ok then DCT.warn("move: %s", tostring(e)) end
+end)
+
+-- Removing one layer removes the whole cabinet, so no layers are left in the air.
+local removing = false
+DCT.hook("/Script/BaquBuild.BaquBuilderComponent:ServerRequestRemove", function(_, actor)
+  if removing then return end
+  local ok, e = pcall(function()
+    local a = actor:get()
+    if not is_module(a) then return end
+    local mates = cabinet_of(a)
+    if #mates == 0 then return end
+    -- After the player's own request, so the game handles that one first.
+    DCT.after(50, function()
+      local pc = DCT.player()
+      local builder = valid(pc) and pc:GetBuilder()
+      if not valid(builder) then return end
+      removing = true
+      for _, mt in ipairs(mates) do
+        if valid(mt.actor) then pcall(function() builder:ServerRequestRemove(mt.actor) end) end
+      end
+      removing = false
+      DCT.log("cabinet removed with %d more modules", #mates)
+    end)
+  end)
+  if not ok then DCT.warn("remove: %s", tostring(e)) end
+end)
 
 local function modifiers()
   local m = {}

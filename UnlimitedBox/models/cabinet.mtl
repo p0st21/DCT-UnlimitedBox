@@ -1,0 +1,21 @@
+# Unlimited Box cabinet colours
+newmtl body
+Kd 0.090 0.100 0.120
+newmtl frame
+Kd 0.620 0.650 0.700
+newmtl lid
+Kd 0.200 0.220 0.260
+newmtl band_power
+Kd 1.000 0.780 0.050
+newmtl band_network
+Kd 0.100 0.800 0.350
+newmtl band_air
+Kd 0.200 0.450 1.000
+newmtl band_tap
+Kd 0.600 0.800 0.920
+newmtl band_filtered
+Kd 0.150 0.800 0.780
+newmtl band_soft
+Kd 0.100 0.600 1.000
+newmtl band_pure
+Kd 0.960 0.970 1.000

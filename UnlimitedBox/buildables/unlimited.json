@@ -1,18 +1,25 @@
 {
   "buildables": [
     { "id": "UnlimitedPower", "base": "PowerDistributor12", "name": "Unlimited Power",
+      "model": { "file": "models/UnlimitedPower.obj", "up": "z", "scale": 1 },
       "description": "Unlimited power, free. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
     { "id": "UnlimitedNetwork", "base": "NetworkSwitch12", "name": "Unlimited Network",
+      "model": { "file": "models/UnlimitedNetwork.obj", "up": "z", "scale": 1 },
       "description": "Unlimited network. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
     { "id": "UnlimitedAir", "base": "CoolantManifold12", "name": "Unlimited Cooling Air",
+      "model": { "file": "models/UnlimitedAir.obj", "up": "z", "scale": 1 },
       "description": "Unlimited cooling air, free. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
     { "id": "UnlimitedWaterTap", "base": "WaterManifold12", "name": "Unlimited Tap Water",
+      "model": { "file": "models/UnlimitedWaterTap.obj", "up": "z", "scale": 1 },
       "description": "Unlimited tap water. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
     { "id": "UnlimitedWaterFiltered", "base": "WaterManifold12", "name": "Unlimited Filtered Water",
+      "model": { "file": "models/UnlimitedWaterFiltered.obj", "up": "z", "scale": 1 },
       "description": "Unlimited filtered water. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
     { "id": "UnlimitedWaterSoft", "base": "WaterManifold12", "name": "Unlimited Soft Water",
+      "model": { "file": "models/UnlimitedWaterSoft.obj", "up": "z", "scale": 1 },
       "description": "Unlimited soft water. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 },
     { "id": "UnlimitedWaterPure", "base": "WaterManifold12", "name": "Unlimited Pure Water",
+      "model": { "file": "models/UnlimitedWaterPure.obj", "up": "z", "scale": 1 },
       "description": "Unlimited pure water. 13 outputs. Part of the Unlimited Box (Ctrl+U).", "price": 0, "refund": 0 }
   ]
 }
