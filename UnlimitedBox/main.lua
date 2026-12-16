@@ -4,10 +4,12 @@
 -- - The box is seven buildables of this mod (buildables/unlimited.json): copies of the 12-way power distributor,
 --   network switch, air distributor and water manifold. They are saved like anything the player builds, and so are
 --   the cables from them.
--- - Each placed module gets its own hidden source chain, made by the mod under the floor: a generator, network hub,
---   CRAC unit or water main with unlimited capacity and no cost, and for better water the game's own pre-filter,
---   softener and reverse osmosis stages, with their own hidden power and drain. The module's input is linked to the
---   end of that chain. The game does not save these hidden objects, so they are made again after every load.
+-- - Each placed module gets its own hidden source chain, made by the mod far outside the halls: a generator,
+--   network hub, CRAC unit or water main with unlimited capacity and no cost, and for better water the game's own
+--   pre-filter, softener and reverse osmosis stages, with their own hidden power and drain. The module's input is
+--   linked to the end of that chain. The game does not save these hidden objects, so they are made again after
+--   every load.
+-- - Ctrl+U builds the seven modules as a tower (layout.lua).
 
 local Layout = require("layout")
 
@@ -15,7 +17,6 @@ local cfg = DCT.config({ key = "U", ctrl = true, shift = false })
 if type(cfg.key) ~= "string" or cfg.key == "" then cfg.key = "U" end
 
 local BIG = 1000000     -- kW and L/min: far beyond anything a save can use
-local HIDDEN_Z = -800   -- hidden sources stand 8 m under the module, below the floor
 local GRID_MODE = 1     -- EBaquPlacementMode::Grid: distributors refuse free placement
 
 -- Module id -> what feeds it. Numbers are EDCTWaterQuality: 1 Tap, 2 Filtered, 3 Soft, 4 Pure.
@@ -34,7 +35,16 @@ end
 
 -- Hidden sources ------------------------------------------------------------------------------------
 
-local sets = {}   -- [module address] = { module, out, actors = {}, stages = {} }
+local sets = {}   -- [module address] = { module, out, slot, actors = {}, stages = {} }
+
+-- Hidden spots in use, so two modules never share one.
+local function free_slot()
+  local used = {}
+  for _, s in pairs(sets) do used[s.slot] = true end
+  local n = 1
+  while used[n] do n = n + 1 end
+  return n
+end
 
 local function spawn(class, x, y, z)
   local c = StaticFindObject("/Script/AITycoon." .. class)
@@ -74,9 +84,9 @@ local function destroy(set)
 end
 
 local function build_set(module, feed)
-  local p = module:K2_GetActorLocation()
-  local x, y, z = p.X, p.Y, HIDDEN_Z
-  local set = { module = module, actors = {}, stages = {} }
+  local slot = free_slot()
+  local x, y, z = Layout.hidden_spot(slot)
+  local set = { module = module, slot = slot, actors = {}, stages = {} }
   local function add(class, dx, dy)
     local a = spawn(class, x + dx, y + dy, z)
     set.actors[#set.actors + 1] = a
@@ -189,8 +199,12 @@ local function sync()
   end
 end
 
--- After a load all objects are new: the old hidden sources are gone with the old world.
-DCT.on("map_loaded", function() sets = {} end)
+-- After a load all objects are new. The event can come twice during one load (seen: a second set of hidden sources
+-- next to the first), so hidden sources that still exist are taken away before they are forgotten.
+DCT.on("map_loaded", function()
+  for _, set in pairs(sets) do destroy(set) end
+  sets = {}
+end)
 
 DCT.every(2000, function()
   if not DCT.game_state() or not DCT.has_authority() then return end
@@ -217,6 +231,38 @@ local function grid_corner()
   return { x = 0, y = 0 }
 end
 
+-- The module standing on the floor at x, y (just placed: the layers above are lifted), or nil. Looked up in the
+-- world, not in the build manager's records, which can come a moment after the object.
+local function placed_at(x, y)
+  for _, m in ipairs(DCT.find_all("DCTDistributor")) do
+    local p = m:K2_GetActorLocation()
+    if math.abs(p.X - x) < 1 and math.abs(p.Y - y) < 1 and math.abs(p.Z) < 1 then return m end
+  end
+end
+
+-- Lifts a module to z and writes the height into the build manager's record, which is what the game saves.
+-- A module saved that way stays up after a load (tested). True if the record was found.
+local function lift(m, z)
+  local p = m:K2_GetActorLocation()
+  m:K2_SetActorLocation({ X = p.X, Y = p.Y, Z = z }, false, {}, true)
+  local addr = m:GetAddress()
+  for _, mgr in ipairs(DCT.find_all("BaquBuildManager")) do
+    local list = mgr.Placed
+    for i = 1, #list do
+      local v = list[i]
+      if valid(v.Actor) and v.Actor:GetAddress() == addr then
+        local t = v.Transform
+        v.Transform = { Rotation = { X = t.Rotation.X, Y = t.Rotation.Y, Z = t.Rotation.Z, W = t.Rotation.W },
+          Translation = { X = t.Translation.X, Y = t.Translation.Y, Z = z }, Scale3D = { X = 1, Y = 1, Z = 1 } }
+        return true
+      end
+    end
+  end
+  return false
+end
+
+-- Builds the tower from the top down: each module is placed on the floor and lifted to its layer, so the floor is
+-- free again for the one below it.
 local function place_box()
   local pc = DCT.player()
   local pawn = valid(pc) and pc.Pawn
@@ -225,26 +271,29 @@ local function place_box()
   local plan = Layout.plan({ x = loc.X, y = loc.Y }, pc:GetControlRotation().Yaw, grid_corner())
   local builder = pc:GetBuilder()
   local placed, why = 0, nil
-  for _, slot in ipairs(plan) do
+  for i = #plan, 1, -1 do
+    local slot = plan[i]
     local def = DCT.buildable(slot.id)
     if not def then
       why = slot.id .. " is not loaded"
-    else
-      last_build = nil
-      builder:ServerRequestPlace(def, { Rotation = Layout.quat(slot.yaw),
-        Translation = { X = slot.x, Y = slot.y, Z = 0 }, Scale3D = { X = 1, Y = 1, Z = 1 } }, GRID_MODE, nil, nil, 0)
-      if last_build and last_build.ok then
-        placed = placed + 1
-      else
-        why = last_build and last_build.reason ~= "" and last_build.reason or why or "no answer"
-      end
+      break
     end
+    last_build = nil
+    builder:ServerRequestPlace(def, { Rotation = Layout.quat(slot.yaw),
+      Translation = { X = slot.x, Y = slot.y, Z = 0 }, Scale3D = { X = 1, Y = 1, Z = 1 } }, GRID_MODE, nil, nil, 0)
+    local m = last_build and last_build.ok and placed_at(slot.x, slot.y)
+    if not m then
+      why = last_build and last_build.reason ~= "" and last_build.reason or "no answer"
+      break
+    end
+    placed = placed + 1
+    if slot.z > 0 and not lift(m, slot.z) then DCT.warn("%s: height not saved", slot.id) end
   end
   DCT.log("placed %d of %d modules%s", placed, #plan, why and (" (" .. why .. ")") or "")
   if placed == #plan then
     toast("Unlimited Box placed")
   else
-    toast(string.format("Unlimited Box: %d of %d modules placed (%s). Find a clear spot about 5 x 4 m.",
+    toast(string.format("Unlimited Box: %d of %d modules placed (%s). Find a clear spot and press again.",
       placed, #plan, why or "?"), true)
   end
 end
@@ -268,18 +317,23 @@ end)
 
 -- Tests (read only) -------------------------------------------------------------------------------
 
-DCT.test("layout: seven modules on whole grid cells, 1 m apart", function(check)
+DCT.test("layout: a tower of seven on one grid spot, 20 cm apart", function(check)
   local corner = { x = -2000, y = -2950 }
   for _, yaw in ipairs({ 0, 37, 90, 181, 270, -95 }) do
     local plan = Layout.plan({ x = -1234.5, y = 987.6 }, yaw, corner)
     check.equal(#plan, 7, "modules")
     for i, a in ipairs(plan) do
-      check.ok(Layout.on_grid(a.x, corner.x) and Layout.on_grid(a.y, corner.y), string.format("yaw %d slot %d off grid", yaw, i))
-      for j = i + 1, #plan do
-        local b = plan[j]
-        check.ok(math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) >= 99.9, string.format("yaw %d slots %d,%d too close", yaw, i, j))
-      end
+      check.ok(Layout.on_grid(a.x, corner.x) and Layout.on_grid(a.y, corner.y), string.format("yaw %d layer %d off grid", yaw, i))
+      check.ok(a.x == plan[1].x and a.y == plan[1].y, string.format("yaw %d layer %d not on the tower", yaw, i))
+      check.equal(a.z, (i - 1) * 20, string.format("yaw %d layer %d height", yaw, i))
     end
+  end
+  local spots = {}
+  for n = 1, 50 do
+    local x, y = Layout.hidden_spot(n)
+    local key = x .. "," .. y
+    check.ok(not spots[key], "hidden spot " .. n .. " used twice")
+    spots[key] = true
   end
 end)
 

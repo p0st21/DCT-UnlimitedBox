@@ -34,7 +34,9 @@ their own input needs no cable.
 
 ## Usage
 
-- Press **Ctrl+U** in a loaded save to place all seven modules in a block in front of you (two rows, about 5 x 4 m).
+- Press **Ctrl+U** in a loaded save to build the box 2 m in front of you: a tower of all seven modules, 20 cm apart,
+  about 1.4 m high and 60 x 165 cm on the floor. From the bottom: power, network, cooling air, tap, filtered, soft
+  and pure water.
 - Or build single modules from the build menu: they are next to the distributors they are based on.
 
 ## Settings
@@ -47,7 +49,7 @@ their own input needs no cable.
 
 ## How it works
 
-Each module is fed by hidden sources under the floor that the mod makes when the save loads: a generator, network
+Each module is fed by hidden sources far outside the halls that the mod makes when the save loads: a generator, network
 hub, CRAC unit or water main without limits, and the game's own pre-filter, softener and reverse osmosis stages for
 better water. The game does not save these hidden sources, so the mod makes them again after every load. The modules
 themselves and your cables to them are saved as usual.
