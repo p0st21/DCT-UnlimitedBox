@@ -3,7 +3,7 @@
 A mod for **DataCenter Tycoon**: unlimited power, network, cooling air and water in all four qualities (tap,
 filtered, soft and pure), for free. Made for testing builds and other mods without setting up the real supply chain.
 
-> Work in progress. Not released yet.
+Tested in single player with DCT ModKit 0.6.1: building, supply of every module, moving, removing, save and load.
 
 ## What you get
 
@@ -35,11 +35,14 @@ their own input needs no cable.
 ## Usage
 
 - Press **Ctrl+U** in a loaded save to build the box 2 m in front of you: a cabinet of all seven modules, one above
-  the other, about 1.4 m high and 40 x 150 cm on the floor, with 13 sockets per layer on its sides and back. A coloured
+  the other, about 1.4 m high and 60 x 165 cm on the floor, with 13 sockets per layer on its sides and one end. A coloured
   band shows each layer: yellow power, green network, blue cooling air, then pale blue tap, teal filtered, bright blue
   soft and white pure water.
 - **Move** the cabinet with the game's move tool on any layer: the other layers follow.
 - **Remove** any layer and the whole cabinet goes.
+- The cabinet needs a clear spot of about 1 x 2 m. If the game refuses a layer, a message says why: find another
+  spot and press Ctrl+U again.
+- Ctrl+U is a setting: change it in the DCT Launcher if another mod uses it.
 - Single modules can also be built from the build menu: they are next to the distributors they are based on.
 
 ## Settings
@@ -62,6 +65,8 @@ themselves and your cables to them are saved as usual.
 - **Removing the mod:** modules disappear from a save that is loaded without the mod, and so do their cables once the
   game saves. Back up your saves.
 - The hidden sources may show up in the game's lists of devices.
+- A module's own input is fed by the mod: you can't plug a cable into it, and the modules' screens are hidden by the
+  cabinet.
 
 ## Co-op
 
