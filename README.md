@@ -1,7 +1,13 @@
 # Unlimited Box
 
 A mod for **DataCenter Tycoon**: unlimited power, network, cooling air and water in all four qualities (tap,
-filtered, soft and pure), for free. Made for testing builds and other mods without setting up the real supply chain.
+filtered, soft and pure), for free.
+
+> **A tool for mod development.** Unlimited Box is made for people who write or test mods: build the box, plug in
+> what your mod adds or changes, and see it run without building the real power, network, cooling and water chain
+> first. It skips the game's supply challenge entirely, so it is not meant for normal play.
+
+It also helps to try out a build layout quickly.
 
 Tested in single player with DCT ModKit 0.6.1: building, supply of every module, moving, removing, save and load.
 The cabinet model of 0.2.0 was checked with DCT ModKit 0.8.4: it loads and the sockets sit in its bezels.

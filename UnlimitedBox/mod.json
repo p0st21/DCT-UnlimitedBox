@@ -3,7 +3,7 @@
   "name": "Unlimited Box",
   "version": "0.2.0",
   "author": "p0st21",
-  "description": "Unlimited power, network, cooling air and water (tap, filtered, soft and pure) for free. Ctrl+U builds a cabinet in front of you with 13 sockets for each of the seven supplies; move or remove it as one. Made for testing builds and mods.",
+  "description": "A tool for mod development: unlimited power, network, cooling air and water (tap, filtered, soft and pure) for free, so you can test your mods without building the supply chain. Ctrl+U builds a cabinet in front of you with 13 sockets for each of the seven supplies; move or remove it as one. Not meant for normal play.",
   "min_modkit": "0.6.1",
   "multiplayer": "host_only",
   "settings": [
