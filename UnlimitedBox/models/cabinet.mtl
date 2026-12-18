@@ -1,21 +1,41 @@
-# Unlimited Box cabinet colours
+# Unlimited Box cabinet colours. Made by tools/make_cabinet.py
+newmtl bezel
+Kd 0.030 0.030 0.035
 newmtl body
-Kd 0.090 0.100 0.120
+Kd 0.075 0.080 0.095
+newmtl fan
+Kd 0.300 0.320 0.350
 newmtl frame
-Kd 0.620 0.650 0.700
-newmtl lid
-Kd 0.200 0.220 0.260
-newmtl band_power
-Kd 1.000 0.780 0.050
-newmtl band_network
-Kd 0.100 0.800 0.350
-newmtl band_air
+Kd 0.550 0.580 0.620
+newmtl glow_air
 Kd 0.200 0.450 1.000
-newmtl band_tap
-Kd 0.600 0.800 0.920
-newmtl band_filtered
+newmtl glow_beacon
+Kd 1.000 0.550 0.050
+newmtl glow_filtered
 Kd 0.150 0.800 0.780
-newmtl band_soft
-Kd 0.100 0.600 1.000
-newmtl band_pure
+newmtl glow_led
+Kd 0.200 1.000 0.300
+newmtl glow_logo
+Kd 0.250 0.850 1.000
+newmtl glow_network
+Kd 0.100 0.800 0.350
+newmtl glow_power
+Kd 1.000 0.780 0.050
+newmtl glow_pure
 Kd 0.960 0.970 1.000
+newmtl glow_screen
+Kd 0.150 0.900 0.550
+newmtl glow_soft
+Kd 0.100 0.600 1.000
+newmtl glow_tap
+Kd 0.600 0.800 0.920
+newmtl panel
+Kd 0.130 0.140 0.160
+newmtl plinth
+Kd 0.950 0.700 0.050
+newmtl screen
+Kd 0.010 0.030 0.050
+newmtl stripe
+Kd 0.020 0.020 0.020
+newmtl vent
+Kd 0.020 0.020 0.025

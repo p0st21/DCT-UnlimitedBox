@@ -4,6 +4,7 @@ A mod for **DataCenter Tycoon**: unlimited power, network, cooling air and water
 filtered, soft and pure), for free. Made for testing builds and other mods without setting up the real supply chain.
 
 Tested in single player with DCT ModKit 0.6.1: building, supply of every module, moving, removing, save and load.
+The cabinet model of 0.2.0 was checked with DCT ModKit 0.8.4: it loads and the sockets sit in its bezels.
 
 ## What you get
 
@@ -35,9 +36,10 @@ their own input needs no cable.
 ## Usage
 
 - Press **Ctrl+U** in a loaded save to build the box 2 m in front of you: a cabinet of all seven modules, one above
-  the other, about 1.4 m high and 60 x 165 cm on the floor, with 13 sockets per layer on its sides and one end. A coloured
-  band shows each layer: yellow power, green network, blue cooling air, then pale blue tap, teal filtered, bright blue
-  soft and white pure water.
+  the other, about 1.5 m high and 60 x 165 cm on the floor, with 13 sockets per layer on its sides and one end. Each
+  socket sits in a bezel with a status light, and a glowing band shows each layer: yellow power, green network, blue
+  cooling air, then pale blue tap, teal filtered, bright blue soft and white pure water. The bare end has a status screen
+  and the ∞ logo; on top are vents, two fans and a beacon.
 - **Move** the cabinet with the game's move tool on any layer: the other layers follow.
 - **Remove** any layer and the whole cabinet goes.
 - The cabinet needs a clear spot of about 1 x 2 m. If the game refuses a layer, a message says why: find another
@@ -67,6 +69,8 @@ themselves and your cables to them are saved as usual.
 - The hidden sources may show up in the game's lists of devices.
 - A module's own input is fed by the mod: you can't plug a cable into it, and the modules' screens are hidden by the
   cabinet.
+- Each module wears its own slice of the cabinet. A single module built from the build menu shows its slice alone,
+  and the filtered water module then shows the status screen sticking up above it.
 
 ## Co-op
 
